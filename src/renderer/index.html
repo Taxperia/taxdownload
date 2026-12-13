@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+  <title>TaxDownload</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ============ kenar çubuğu ============ -->
+    <aside id="sidebar">
+      <div class="brand">
+        <img src="assets/icon.png" alt="" class="brand-icon">
+        <span class="brand-name">TaxDownload</span>
+      </div>
+
+      <button id="btn-add" class="btn primary block" title="Yeni indirme ekle (Ctrl+N)">
+        <span data-icon="plus"></span> Yeni İndirme
+      </button>
+
+      <nav class="nav">
+        <div class="nav-label">İndirmeler</div>
+        <button class="filter active" data-filter="all"><span data-icon="list"></span>Tümü<span class="count" data-count="all">0</span></button>
+        <button class="filter" data-filter="downloading"><span data-icon="download"></span>İndiriliyor<span class="count" data-count="downloading">0</span></button>
+        <button class="filter" data-filter="queued"><span data-icon="queue"></span>Bekleyen<span class="count" data-count="queued">0</span></button>
+        <button class="filter" data-filter="scheduled"><span data-icon="clock"></span>Zamanlanmış<span class="count" data-count="scheduled">0</span></button>
+        <button class="filter" data-filter="completed"><span data-icon="check"></span>Tamamlanan<span class="count" data-count="completed">0</span></button>
+        <button class="filter" data-filter="failed"><span data-icon="alert"></span>Hatalı<span class="count" data-count="failed">0</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div id="global-speed" class="speed-card" title="Toplam indirme hızı">
+          <div class="speed-top">
+            <span class="speed-label">Toplam hız</span>
+            <span id="active-count" class="speed-sub">0 aktif</span>
+          </div>
+          <div class="speed-value"><span data-icon="arrowDown"></span><span id="global-speed-text">0 B/s</span></div>
+          <canvas id="speed-spark" width="188" height="34"></canvas>
+        </div>
+
+        <button id="ext-chip" class="ext-chip" title="Tarayıcı uzantısı durumu">
+          <i class="dot"></i><span id="ext-chip-text">Uzantı bekleniyor</span>
+        </button>
+
+        <div class="nav compact">
+          <button id="btn-browsers" class="filter"><span data-icon="globe"></span>Tarayıcılar</button>
+          <button id="btn-settings" class="filter"><span data-icon="settings"></span>Ayarlar</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ ana alan ============ -->
+    <section id="content">
+      <header id="topbar">
+        <h1 id="view-title">Tümü</h1>
+        <div class="search">
+          <span data-icon="search"></span>
+          <input id="search" type="search" placeholder="Ara…  (Ctrl+F)" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="spacer"></div>
+        <div class="toolbar">
+          <button id="btn-resume-all" class="btn ghost" title="Tümünü sürdür"><span data-icon="play"></span>Sürdür</button>
+          <button id="btn-pause-all" class="btn ghost" title="Tümünü duraklat"><span data-icon="pause"></span>Duraklat</button>
+          <button id="btn-clear" class="btn ghost icon-only" title="Tamamlananları temizle"><span data-icon="broom"></span></button>
+        </div>
+      </header>
+
+      <div class="list-head">
+        <span class="lh-name">Dosya</span>
+        <span class="lh-size">Boyut</span>
+        <span class="lh-speed">Hız</span>
+        <span class="lh-eta">Kalan</span>
+        <span class="lh-actions"></span>
+      </div>
+
+      <main id="list-wrap">
+        <div id="list"></div>
+        <div id="empty" class="empty hidden">
+          <div class="empty-icon"><span data-icon="download"></span></div>
+          <p class="empty-title">Henüz indirme yok</p>
+          <p class="dim">“Yeni İndirme” ile bir bağlantı ekleyin ya da tarayıcı uzantısını kurun —<br>tarayıcıda başlattığınız indirmeler otomatik olarak buraya düşer.</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="empty-add"><span data-icon="plus"></span>Yeni İndirme</button>
+            <button class="btn" id="empty-browsers"><span data-icon="globe"></span>Uzantıyı Kur</button>
+          </div>
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <!-- ============ Yeni indirme ============ -->
+  <dialog id="dlg-add">
+    <form id="form-add" novalidate>
+      <div class="dlg-head"><h2>Yeni İndirme</h2><button type="button" class="x" data-close="dlg-add" aria-label="Kapat">×</button></div>
+      <label for="add-url">Adres (URL)</label>
+      <input id="add-url" type="url" required placeholder="https://ornek.com/dosya.zip" autocomplete="off">
+      <label for="add-name">Dosya adı <span class="dim">(boşsa otomatik)</span></label>
+      <input id="add-name" type="text" placeholder="otomatik" autocomplete="off">
+      <label for="add-dir">Klasör <span class="dim">(boşsa varsayılan)</span></label>
+      <div class="field-row">
+        <input id="add-dir" type="text" placeholder="varsayılan klasör" autocomplete="off">
+        <button type="button" id="add-browse" class="btn">Seç…</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="add-schedule"> Zamanlanmış başlat</label>
+      <div id="add-when-wrap" class="hidden">
+        <label for="add-when">Başlama zamanı</label>
+        <input id="add-when" type="datetime-local">
+      </div>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close="dlg-add">Vazgeç</button>
+        <button type="submit" class="btn primary">Kuyruğa Ekle</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Zamanlama ============ -->
+  <dialog id="dlg-schedule">
+    <form id="form-schedule" novalidate>
+      <div class="dlg-head"><h2>Zamanla</h2><button type="button" class="x" data-close="dlg-schedule" aria-label="Kapat">×</button></div>
+      <p id="schedule-name" class="dim ellipsis"></p>
+      <label for="schedule-when">Başlama zamanı</label>
+      <input id="schedule-when" type="datetime-local">
+      <div class="dlg-actions">
+        <button type="button" class="btn danger" id="schedule-clear">Zamanlamayı Kaldır</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close="dlg-schedule">Vazgeç</button>
+        <button type="submit" class="btn primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Ayarlar ============ -->
+  <dialog id="dlg-settings" class="wide">
+    <form id="form-settings" novalidate>
+      <div class="dlg-head"><h2>Ayarlar</h2><button type="button" class="x" data-close="dlg-settings" aria-label="Kapat">×</button></div>
+
+      <div class="section-title">Genel</div>
+      <label for="set-dir">İndirme klasörü</label>
+      <div class="field-row">
+        <input id="set-dir" type="text" autocomplete="off">
+        <button type="button" id="set-dir-browse" class="btn">Seç…</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="set-autoresume"> Açılışta yarım kalan indirmeleri sürdür</label>
+      <label class="chk"><input type="checkbox" id="set-startup"> Windows ile birlikte başlat</label>
+      <label for="set-clipboard">Panoya izleme</label>
+      <select id="set-clipboard">
+        <option value="off">Kapalı</option>
+        <option value="ask">Sor</option>
+        <option value="auto">Otomatik ekle</option>
+      </select>
+
+      <div class="section-title">Bağlantı</div>
+      <div class="grid2">
+        <div>
+          <label for="set-segments">Dosya başına bağlantı <span class="dim">(1–32)</span></label>
+          <input id="set-segments" type="number" min="1" max="32" step="1">
+        </div>
+        <div>
+          <label for="set-parallel">Eşzamanlı indirme <span class="dim">(1–10)</span></label>
+          <input id="set-parallel" type="number" min="1" max="10" step="1">
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label for="set-speed">Hız sınırı <span class="dim">(KB/s — 0 = sınırsız)</span></label>
+          <input id="set-speed" type="number" min="0" step="64">
+        </div>
+        <div>
+          <label for="set-proxy">Proxy <span class="dim">(isteğe bağlı)</span></label>
+          <input id="set-proxy" type="text" placeholder="http://127.0.0.1:8080" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="section-title">Zamanlama</div>
+      <fieldset id="window-fields">
+        <label class="chk"><input type="checkbox" id="set-window-on"> Belirlenen saatler arasında otomatik çalış</label>
+        <div class="grid2">
+          <div>
+            <label for="set-window-start">Başlangıç</label>
+            <input id="set-window-start" type="time" value="02:00">
+          </div>
+          <div>
+            <label for="set-window-end">Bitiş</label>
+            <input id="set-window-end" type="time" value="08:00">
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="set-window-pause"> Pencere kapanınca tümünü duraklat</label>
+      </fieldset>
+
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close="dlg-settings">Vazgeç</button>
+        <button type="submit" class="btn primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Tarayıcı entegrasyonu ============ -->
+  <dialog id="dlg-browsers" class="wide">
+    <div class="dlg-head"><h2>Tarayıcı Entegrasyonu</h2><button type="button" class="x" data-close="dlg-browsers" aria-label="Kapat">×</button></div>
+    <div id="bridge-status" class="bridge"></div>
+    <p class="dim small">Uzantı, tarayıcıda başlayan indirmeleri algılar ve TaxDownload'a aktarır. Uzantı uygulamaya önce yerel bağlantıyla (kurulum gerekmez) ulaşır; uygulama kapalıyken onu başlatabilmesi için ayrıca <b>Kaydet</b> ile Native Messaging kaydı yapın.</p>
+    <div id="browser-cards"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="browser-register-all">Tümünü Kaydet / Onar</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn primary" data-close="dlg-browsers">Kapat</button>
+    </div>
+  </dialog>
+
+  <!-- ============ Onay ============ -->
+  <dialog id="dlg-confirm">
+    <h2 id="confirm-title">Onay</h2>
+    <p id="confirm-message" class="dim"></p>
+    <div class="dlg-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="confirm-no">Vazgeç</button>
+      <button type="button" class="btn danger" id="confirm-yes">Onayla</button>
+    </div>
+  </dialog>
+
+  <div id="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

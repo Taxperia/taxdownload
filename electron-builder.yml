@@ -1,0 +1,27 @@
+appId: com.taxdownload.app
+productName: TaxDownload
+copyright: TaxDownload
+directories:
+  output: dist
+files:
+  - package.json
+  - src/**/*
+  - extension/**/*
+asarUnpack:
+  - extension/**/*
+extraResources:
+  - from: src/main/native/nmh-host.js
+    to: nmh-host.js
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: TaxDownload

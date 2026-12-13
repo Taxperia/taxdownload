@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <!-- Gizli panoya izci penceresi: nodeIntegration ile clipboard API'sine erişir.
+       Okumalar RENDERER sürecinde yapılır — main thread'in named pipe IOCP
+       teslimatı bozulmasın diye (Electron/Windows'ta main process clipboard
+       çağrıları pipe sunucusunu sessizce kırabiliyor). -->
+</head>
+<body>
+<script src="worker.js"></script>
+</body>
+</html>

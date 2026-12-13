@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <header class="p-head">
+    <img src="icons/icon48.png" alt="">
+    <div class="p-title">
+      <b>TaxDownload</b>
+      <span id="status" class="status checking"><i></i><span>Bağlantı denetleniyor…</span></span>
+    </div>
+    <button id="open-options" class="icon-btn" title="Ayarlar" aria-label="Ayarlar">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="card">
+    <label class="switch-row">
+      <span>
+        <b>İndirmeleri yakala</b>
+        <small>Tarayıcıda başlayan indirmeler TaxDownload'a aktarılır</small>
+      </span>
+      <input type="checkbox" id="capture" class="switch">
+    </label>
+    <label class="switch-row">
+      <span>
+        <b>Sonrakini atla</b>
+        <small>Bir sonraki indirme tarayıcıda kalsın</small>
+      </span>
+      <input type="checkbox" id="skip" class="switch">
+    </label>
+  </section>
+
+  <section class="card">
+    <div class="field-label">Bağlantı ekle</div>
+    <div class="inline">
+      <input id="url" type="url" placeholder="https://…" autocomplete="off">
+      <button id="add" class="primary">Ekle</button>
+    </div>
+    <div id="result" class="result"></div>
+  </section>
+
+  <section class="card recent-card">
+    <div class="field-label">Son aktarılanlar</div>
+    <ul id="recent" class="recent"></ul>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

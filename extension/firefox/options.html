@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>TaxDownload — Uzantı Ayarları</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+  <main class="o-wrap">
+    <header class="o-head">
+      <img src="icons/icon48.png" alt="">
+      <div>
+        <h1>TaxDownload</h1>
+        <span id="status" class="status checking"><i></i><span>Bağlantı denetleniyor…</span></span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Yakalama</h2>
+      <label class="switch-row">
+        <span><b>Tarayıcı indirmelerini yakala</b><small>Kapalıyken yalnızca sağ tık menüsü ve elle ekleme çalışır</small></span>
+        <input type="checkbox" id="captureEnabled" class="switch">
+      </label>
+      <label class="switch-row">
+        <span><b>Tüm dosya türlerini yakala</b><small>Açıkken aşağıdaki uzantı listesi yok sayılır</small></span>
+        <input type="checkbox" id="captureAllTypes" class="switch">
+      </label>
+      <label class="switch-row">
+        <span><b>Bildirim göster</b><small>Her aktarımda masaüstü bildirimi</small></span>
+        <input type="checkbox" id="notifications" class="switch">
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>Filtreler</h2>
+      <div class="field-label">Yakalanacak dosya uzantıları <small>(boşlukla ayırın)</small></div>
+      <textarea id="extensions" rows="5" spellcheck="false"></textarea>
+      <div class="row-between">
+        <button id="reset-ext" class="ghost">Varsayılana dön</button>
+      </div>
+
+      <div class="field-label">En küçük dosya boyutu <small>(KB — 0 = sınır yok; boyutu bilinmeyenler her zaman yakalanır)</small></div>
+      <input id="minSizeKB" type="number" min="0" step="100">
+
+      <div class="field-label">Hariç tutulan siteler <small>(her satıra bir alan adı; alt alan adları da dahil)</small></div>
+      <textarea id="excludedHosts" rows="4" spellcheck="false" placeholder="ornek.com"></textarea>
+    </section>
+
+    <section class="card" id="perm-card" hidden>
+      <h2>Site erişimi</h2>
+      <p class="muted">Firefox, oturum gerektiren indirmelerde çerezleri aktarabilmek için tüm sitelere erişim izni ister.</p>
+      <button id="grant" class="primary">İzin ver</button>
+    </section>
+
+    <div class="o-foot">
+      <span id="saved" class="result"></span>
+      <button id="save" class="primary">Kaydet</button>
+    </div>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

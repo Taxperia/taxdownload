@@ -1,0 +1,21 @@
+{
+  "name": "taxdownload",
+  "productName": "TaxDownload",
+  "version": "1.0.1",
+  "description": "IDM alternatifi çok parçalı indirme yöneticisi",
+  "main": "src/main/main.js",
+  "author": "TaxDownload",
+  "license": "MIT",
+  "scripts": {
+    "icons": "node scripts/gen-icons.js",
+    "start": "electron .",
+    "smoke": "node scripts/smoke-test.js",
+    "dist": "npm run icons && npm run ext:build && electron-builder",
+    "e2e": "node scripts/e2e-test.js",
+    "ext:build": "node scripts/build-extensions.js"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  }
+}
