@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TaxDownload",
   "version": "1.1.1",
-  "description": "Tarayıcı indirmelerini algılayıp TaxDownload'a aktarır: otomatik yakalama, filtreler, sağ tık menüsü.",
+  "description": "Send browser downloads to TaxDownload with automatic capture, file filters, and a right-click menu.",
   "permissions": [
     "contextMenus",
     "downloads",

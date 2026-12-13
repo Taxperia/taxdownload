@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to the Windows app or browser integration.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the workflow and where you run into difficulty.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like TaxDownload to do?
+      description: Describe the expected behavior and the app or browser it would affect.
+    validations:
+      required: true

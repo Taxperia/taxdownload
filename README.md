@@ -1,87 +1,88 @@
+<p align="center"><img src="src/renderer/assets/icon.png" width="88" alt="TaxDownload icon"></p>
+
 # TaxDownload
 
-IDM alternatifi, çok parçalı indirme yöneticisi. Electron + Node.js ile yazılmıştır; harici çalışma zamanı bağımlılığı yoktur (tüm ikonlar/dosyalar kodla üretilir).
+**A Windows download manager with segmented transfers and browser integration.**
 
-## Özellikler
+Queue HTTP and HTTPS downloads, pause and resume transfers, and hand off files from Firefox, Chrome, or Edge. TaxDownload is built with Electron and Node.js.
 
-- **Çok parçalı indirme:** HTTP Range ile dosya başına 1–32 bağlantı; bir segment bitince en büyük kalan segment otomatik ikiye bölünür (IDM tarzı dinamik bölme). Dosya önceden tam boyut ayrılır, segmentler kendi offset'ine yazar — birleştirme adımı yoktur.
-- **Duraklat / Sürdür / Yeniden başlatmada devam:** Segment ilerlemesi diske yazılır; uygulama çökse bile kaldığı yerden devam eder. Resume öncesi ETag/Last-Modified/boyut doğrulaması yapılır, kaynak değiştiyse baştan başlar.
-- **Kuyruk:** Eşzamanlı indirme sayısı ayarlanabilir (vars. 3), sürükle-bırak önceliklendirme, tekil/toplu duraklat-sürdür-iptal, hız/ETA/bağlantı sayısı görünümü.
-- **Hız sınırı:** Tüm indirmeleri kapsayan global token-bucket sınırı (KB/s, 0 = sınırsız), ayar değişimi anında uygulanır.
-- **Zamanlama:** İndirme başına tek seferlik tarih-saat; günlük indirme penceresi (ör. 02:00–08:00, kapanınca otomatik duraklatma opsiyonu). Uygulama kapalıyken kaçırılan zamanlamalar açılışta yakalanır.
-- **Tarayıcı entegrasyonu (Chrome + Edge + Firefox):** MV3 uzantı + Native Messaging. Bağlam menüsü "TaxDownload ile indir", tarayıcı indirmelerini yakalayıp devretme, URL başına cookie/referrer iletme, popup'tan hızlı ekleme. Registry kayıtları HKCU'ya yapılır (admin gerekmez), uygulama içinden "Kaydet/Onar".
-- **Panoya izleme:** Kopyalanan indirme bağlantısını algılar (kapalı / sor / otomatik ekle modları).
-- **Tepsi:** Kapatınca tepsiye küçülür; tepsi menüsünden toplu duraklat/sürdür/çıkış.
+[![Latest release](https://img.shields.io/github/v/release/Taxperia/taxdownload?style=flat-square)](https://github.com/Taxperia/taxdownload/releases/latest)
+[![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4?style=flat-square)](#install)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-## Mimari
+[Download for Windows](https://github.com/Taxperia/taxdownload/releases/latest) · [Browser setup](#browser-integration) · [Report a bug](https://github.com/Taxperia/taxdownload/issues/new?template=bug_report.yml) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-```
-src/
-  main/
-    main.js              # pencere, tepsi, IPC, pipe sunucusu, ayar uygulama
-    preload.js           # contextBridge köprüsü (kanal beyaz listesi)
-    ipc.js               # renderer ↔ ana süreç handler'ları
-    pipeServer.js        # \\.\pipe\taxdownload(-<pid>) — native host köprüsü
-    httpServer.js        # 127.0.0.1:58321 — uzantılar için kurulumsuz köprü
-    clipboard.js         # panoya izleme (worker penceresinde çalışır*)
-    native/
-      nmh-host.js        # native messaging host — saf Node script'i
-      register.js        # launcher.cmd + manifest üretimi + HKCU registry
-    engine/
-      downloadTask.js    # probe, segment planlama, dinamik bölme, resume
-      segment.js         # tek Range worker'ı (retry/backoff/stall)
-      throttle.js        # global token-bucket hız sınırı + Speedometer
-      queue.js           # kuyruk durum makinesi, kalıcılık
-      scheduler.js       # tek seferlik + günlük pencere zamanlayıcı
-      store.js           # atomic-write JSON kalıcılık (userData)
-    clipboard/worker.*   # panoya izci penceresi
-  renderer/              # vanilla HTML/CSS/JS arayüz (koyu tema, Türkçe)
-extension/               # Chromium MV3 uzantısı
-extension/firefox/       # Firefox (MV3 background.scripts) varyantı
-scripts/
-  gen-icons.js           # PNG/ICO üretimi (bağımlılıksız)
-  smoke-test.js          # motor duman testi (lokal HTTP sunucusuyla)
-  e2e-test.js            # pipe + native host + indirme uçtan uca testi
-  register-test.js       # launcher/manifest/registry testi
-```
+## Install
 
-> \* Windows'ta Electron main process'ten sık `clipboard.readText()` çağrıları named pipe sunucusunun `connection` olaylarını sessizce bozuyor; panoya okumaları bu yüzden gizli bir worker penceresinde (renderer süreci) yapılır. Aynı şekilde Electron GUI modu stdout'a başlangıçta bir CRLF bastığı ve `process.stdin`'i bozuk olduğu için native messaging host'u `ELECTRON_RUN_AS_NODE=1` ile saf Node olarak çalışır (bkz. `native/nmh-host.js` + `register.js` içindeki launcher üretimi).
+Get the Windows x64 installer from [GitHub Releases](https://github.com/Taxperia/taxdownload/releases/latest). Choose the Firefox XPI or the Chrome and Edge ZIP if you want browser integration. You can also paste a direct HTTP or HTTPS URL into the desktop app to download it.
 
-## Çalıştırma
+The current Windows installer is unsigned. The Firefox XPI is available for temporary installation. Mozilla signing is required for permanent installation. [Mozilla’s add-on signing guide](https://support.mozilla.org/en-US/kb/add-on-signing-in-firefox)
 
-```bash
-npm install
-npm start          # uygulamayı geliştirme modunda başlat
-npm run smoke      # motor duman testi (ağ gerektirmez)
-npm run e2e        # çalışan uygulamaya karşı uçtan uca test (uygulama açıkken)
-npm run icons      # ikonları yeniden üret
-npm run ext:build  # uzantıları senkronla + zip/xpi paketle
-npm run dist       # NSIS kurulum paketi (dist/TaxDownload Setup x.y.z.exe)
+## Features
+
+- **Segmented transfers.** Use 1–32 connections per file when the server supports HTTP Range requests. The engine can split remaining work across free connections and writes each segment directly to its file offset.
+- **Pause and resume.** Progress survives app restarts. The engine checks available server metadata when resuming and restarts a transfer if the source has changed.
+- **Download queue.** Reorder jobs, adjust the number of simultaneous downloads, and pause, resume, or cancel transfers individually or in bulk. The queue displays speed, estimated time remaining, and the active connection count.
+- **Bandwidth limits and scheduling.** Set a shared speed limit, schedule a single download, or define a recurring daily download window.
+- **Browser handoff.** Capture eligible browser downloads automatically, use the context menu for a specific link, or paste a URL into the extension popup.
+- **Clipboard and system tray.** Choose whether copied URLs are ignored, offered for download, or queued automatically. The app can continue working from the system tray when you close its window.
+
+## Browser integration
+
+The Windows app and extension settings currently use Turkish labels. The steps below give the corresponding menu names where needed.
+
+### Firefox
+
+1. Open **Browsers** (`Tarayıcılar`) in TaxDownload. Under **Mozilla Firefox**, choose **Register Native Messaging** (`Native kaydet`). If you already registered an earlier version, choose **Repair Native Messaging** (`Native kaydı onar`). Registration applies to your Windows user account.
+2. In Firefox, open `about:debugging#/runtime/this-firefox`. Select **Load Temporary Add-on** and choose the release XPI or `extension/firefox/manifest.json`. Use **Open Extension Folder** (`Uzantı klasörünü aç`) in TaxDownload to find the manifest. [Mozilla’s temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
+3. Open the TaxDownload popup. Check that the app is connected (`Bağlı`) and download capture (`İndirmeleri yakala`) is enabled. Use **Capture all file types** (`Tüm dosya türlerini yakala`) in the extension settings to remove the file extension filter.
+4. Click an eligible download link. TaxDownload can start automatically and add the file to its queue. Firefox keeps the download when the Native Messaging host is unavailable.
+
+Small files can finish in Firefox before the extension can pause them. To send a direct HTTP or HTTPS link to TaxDownload immediately, right-click it and choose **Download with TaxDownload** (`TaxDownload ile indir`). Reload the temporary add-on after restarting Firefox.
+
+### Chrome and Edge
+
+1. Extract the Chrome and Edge ZIP, or use the `extension/` directory from a source checkout.
+2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the directory that contains `manifest.json`.
+3. Open the extension popup and enable download capture. The extension tries the local HTTP bridge first. Register Native Messaging in the app’s **Browsers** section if you want the browser to launch TaxDownload when it is closed.
+
+## Run from source
+
+Use Windows with Node.js 24 and npm.
+
+```powershell
+git clone https://github.com/Taxperia/taxdownload.git
+cd taxdownload
+npm ci
+npm start
 ```
 
-## Firefox indirmelerini TaxDownload’a aktarma
+| Command | Purpose |
+| --- | --- |
+| `npm run smoke` | Test the download engine against a local HTTP server. |
+| `npm run e2e` | Test the named pipe, Native Messaging host, and a local download with the app running. |
+| `npm run ext:build` | Synchronize the shared extension files and build the ZIP and XPI in `dist-ext/`. |
+| `npm run icons` | Regenerate the app, tray, and extension icons. |
+| `npm run dist` | Build the Windows x64 NSIS installer in `dist/` and regenerate the extension packages. |
 
-1. TaxDownload’da **Tarayıcılar → Mozilla Firefox → Native kaydet** düğmesine tıklayın. Eski bir kurulumdan geçiyorsanız **Native kaydı onar** düğmesini kullanın.
-2. Firefox’ta `about:debugging#/runtime/this-firefox` adresini açın. **Geçici Eklenti Yükle** ile `extension/firefox/manifest.json` dosyasını veya `taxdownload-firefox-1.1.1.xpi` paketini seçin. TaxDownload’daki **Uzantı klasörünü aç** düğmesi `manifest.json` dosyasının bulunduğu klasörü açar.
-3. Firefox araç çubuğundan TaxDownload eklentisini açın. **Bağlı** durumunu ve **İndirmeleri yakala** ayarını kontrol edin. Ayarlardan **Tüm dosya türlerini yakala** seçeneğini açarak dosya uzantısı filtresini kaldırabilirsiniz.
-4. Bir dosya bağlantısına normal şekilde tıklayın. Firefox indirmeyi başlatır ve eklenti kısa süreliğine duraklatır. TaxDownload isteği kabul edince indirme onun kuyruğunda görünür. Uygulamaya ulaşılamazsa Firefox indirmeye devam eder.
+## Project layout
 
-Çok küçük dosyalar, eklenti duraklatamadan Firefox’ta tamamlanabilir. Doğrudan HTTP(S) dosya bağlantısında **sağ tık → TaxDownload ile indir** seçeneği, aktarımı baştan TaxDownload’da başlatır.
+| Path | Purpose |
+| --- | --- |
+| [`src/main/`](src/main/) | Electron main process, tray, clipboard worker, IPC, and browser bridges. |
+| [`src/main/engine/`](src/main/engine/) | Download tasks, range workers, throttling, queue, scheduler, and persistence. |
+| [`src/main/native/`](src/main/native/) | Native Messaging registration, launcher, and named-pipe forwarding. |
+| [`src/renderer/`](src/renderer/) | Desktop UI built with HTML, CSS, and JavaScript. |
+| [`extension/`](extension/) | Shared extension sources and the Chromium Manifest V3 manifest. |
+| [`extension/firefox/`](extension/firefox/) | Firefox manifest and shared files generated by `npm run ext:build`. |
+| [`scripts/`](scripts/) | Tests, icon generation, and extension packaging. |
 
-Geçici eklenti Firefox yeniden başlatılınca kaldırılır. Kalıcı kurulum için XPI paketinin Mozilla tarafından imzalanması gerekir. [Mozilla’nın geçici kurulum kılavuzu](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) · [Mozilla’nın imzalama kuralları](https://support.mozilla.org/en-US/kb/add-on-signing-in-firefox).
+The desktop profile is normally under `%APPDATA%\TaxDownload`. It contains settings, download state, and Native Messaging registration files. See the [security policy](SECURITY.md) for details on what download data may be stored.
 
-## Chrome ve Edge uzantısı
+## Project resources
 
-`chrome://extensions` veya `edge://extensions` sayfasında **Geliştirici modu → Paketlenmemiş öğe yükle** ile `extension/` klasörünü seçin. Uzantı önce yerel HTTP alıcısını dener. TaxDownload kapalıyken otomatik açılabilmesi için uygulamanın **Tarayıcılar** bölümünde ilgili tarayıcının Native kaydını yapın.
-
-Uzantı kaynağı `extension/` klasöründedir. `npm run ext:build` ortak dosyaları `extension/firefox/` altına kopyalar ve `dist-ext/` altında Chromium ZIP ve Firefox XPI paketlerini üretir.
-
-## Notlar
-
-- Kalıcılık `%APPDATA%\taxdownload\` altındadır (settings.json, downloads.json, native-host/, pipe-name.txt).
-- Native host, çalışan uygulamayı `\\.\pipe\taxdownload-<pid>` (benzersiz ad; sabit ad yedek) üzerinden bulur; uygulama kapalıysa onu başlatıp tekrar dener.
-- Yükleme klasörü, bağlantı sayısı, hız sınırı, proxy ve zamanlama penceresi Ayarlar'dan değiştirilir.
-
-## Logo alternatifleri
-
-20 tasarımın önizlemesi ve ayrı PNG dosyaları [logo galerisinde](logos/README.md).
+- [Logo gallery](logos/README.md) for all 20 concepts, individual PNGs, and generation prompts.
+- [Contributing guide](CONTRIBUTING.md) for local development and pull requests.
+- [Code of Conduct](CODE_OF_CONDUCT.md) for community participation and conduct reports.
+- [Security policy](SECURITY.md) for supported versions, private reporting, and release guidance.
+- [MIT License](LICENSE) for use, modification, and redistribution terms.

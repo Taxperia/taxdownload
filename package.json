@@ -2,7 +2,7 @@
   "name": "taxdownload",
   "productName": "TaxDownload",
   "version": "1.0.1",
-  "description": "IDM alternatifi çok parçalı indirme yöneticisi",
+  "description": "A Windows download manager with segmented transfers, scheduling, and browser integration.",
   "main": "src/main/main.js",
   "author": "TaxDownload",
   "license": "MIT",

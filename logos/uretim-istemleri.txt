@@ -1,60 +1,60 @@
-01 Yön
+01 Direction
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: electric cyan download arrow dropping into a rounded indigo tray, lightning-bolt cutout in the arrow, deep navy rounded square tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-02 Akım
+02 Slipstream
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: three aerodynamic teal speed bands converging into a downward white chevron, very dark blue circular badge. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-03 Geçit
+03 Portal
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: two interlocking folded segments form a downward arrow through an open portal, emerald and mint on charcoal. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-04 İz
+04 Trail
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: a single vivid cobalt parcel outline merging with a downward comet trail, off-white canvas and ink blue accents. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-05 Merkez
+05 Core
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: cream T letterform with a golden-orange down arrow cut into its stem, black circular badge. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-06 Yıldırım
+06 Lightning
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: violet lightning bolt resolves into a download arrowhead, soft lavender secondary accent, black-purple rounded app tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-07 Kilit
+07 Lock
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: bold sky-blue path routes into a secure lock-shaped tray, tiny aquamarine interior detail, dark navy background. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-08 Kutu
+08 Box
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: white downward arrow unfolds a minimal origami parcel, three restrained coral geometric planes on a dark aubergine app tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-09 Tünel
+09 Tunnel
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: nested lime and spring-green geometric gates with a single descending black arrow implied by negative space, dark graphite tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-10 Köşe
+10 Corner
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: white T letterform built using two offset arrows, scarlet and steel blue panels, compact shield-like tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-11 Omurga
+11 Spine
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: stacked cobalt descending bars capped by a down arrow, open dark navy circle, bright ice blue accent. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-12 Paket
+12 Parcel
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: lime and cyan planar cube viewed isometrically, its nearest edge forms a prominent download arrow, graphite tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-13 Yakalama
+13 Catch
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: two cobalt brackets catch a coral downward arrow, abstract fast transfer glyph, off-white canvas. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-14 Halka
+14 Ring
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: one thick blue ring broken at its lower edge by a vivid turquoise arrow, ultramarine rounded tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-15 Sinyal
+15 Signal
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: three magenta signal waves below a clean white down arrow, deep plum app tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
 16 Terminal
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: white arrow and tiny mint underscore styled as a classic pixel-perfect console glyph, charcoal tile with subtle mint border. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-17 İniş
+17 Descent
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: sunset-orange downward arrow using two expertly interwoven flat ribbons, warm dark burgundy ground. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 Use case: logo-brand. Edit the supplied TaxDownload ribbon arrow app icon. Keep the orange and yellow interwoven down arrow centered, with the same rounded-square app icon silhouette and visual proportions. Replace the tile behind the arrow with one completely flat, solid, fully opaque deep burgundy fill #4B101D. Remove every texture, smudge, hole and patch of translucency inside the rounded square including to the left and right of the arrow. Only the four corner areas outside the silhouette and the external padding are transparent. Crisp clean vector-style edges, no lettering, no additional marks, square centered icon.
 
-18 Katman
+18 Stack
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: aqua down arrow landing into two crisp concentric open trays aligned vertically, black navy app tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-19 Mercek
+19 Aperture
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: a navy two-tone lens aperture revolves around a bright yellow downward cutout, pale cream canvas. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
 
-20 Pusula
+20 Compass
 Use case: logo-brand. Create exactly one original app icon concept for TaxDownload, a fast Windows download manager with browser integration. Concept: compact teal compass diamond holds a bold icy down arrow with silver-blue arrowheads, dark desaturated blue rounded tile. Center a large bold vector-like symbol with consistent optical padding within a square artwork with transparent area around the mark/tile. High contrast, clean grid-aligned contours, simple geometry and recognizable at 24px. Make a finished flat graphic suitable for export as an app icon. No text, letters other than specifically requested T, numbers, captions, mockups, textures, shadows, or watermarks.
