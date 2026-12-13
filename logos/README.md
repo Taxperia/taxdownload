@@ -1,0 +1,26 @@
+# TaxDownload logo alternatifleri
+
+![20 logo alternatifi](onizleme.png)
+
+1. [Yön](01-yon.png)
+2. [Akım](02-akim.png)
+3. [Geçit](03-gecit.png)
+4. [İz](04-iz.png)
+5. [Merkez](05-merkez.png)
+6. [Yıldırım](06-yildirim.png)
+7. [Kilit](07-kilit.png)
+8. [Kutu](08-kutu.png)
+9. [Tünel](09-tunel.png)
+10. [Köşe](10-kose.png)
+11. [Omurga](11-omurga.png)
+12. [Paket](12-paket.png)
+13. [Yakalama](13-yakalama.png)
+14. [Halka](14-halka.png)
+15. [Sinyal](15-sinyal.png)
+16. [Terminal](16-terminal.png)
+17. [İniş](17-inis.png)
+18. [Katman](18-katman.png)
+19. [Mercek](19-mercek.png)
+20. [Pusula](20-pusula.png)
+
+[Üretim istemleri](uretim-istemleri.txt)

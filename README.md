@@ -81,3 +81,7 @@ Uzantı kaynağı `extension/` klasöründedir. `npm run ext:build` ortak dosyal
 - Kalıcılık `%APPDATA%\taxdownload\` altındadır (settings.json, downloads.json, native-host/, pipe-name.txt).
 - Native host, çalışan uygulamayı `\\.\pipe\taxdownload-<pid>` (benzersiz ad; sabit ad yedek) üzerinden bulur; uygulama kapalıysa onu başlatıp tekrar dener.
 - Yükleme klasörü, bağlantı sayısı, hız sınırı, proxy ve zamanlama penceresi Ayarlar'dan değiştirilir.
+
+## Logo alternatifleri
+
+20 tasarımın önizlemesi ve ayrı PNG dosyaları [logo galerisinde](logos/README.md).
