@@ -3,7 +3,7 @@
 // (native/nmh-host.js + launcher.cmd); bu dosya yalnızca GUI'dir.
 'use strict';
 
-const { app, BrowserWindow, Menu, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, Tray, nativeImage, dialog, safeStorage } = require('electron');
 const path = require('path');
 const { Store } = require('./engine/store');
 const { Throttle } = require('./engine/throttle');
@@ -12,6 +12,8 @@ const { Scheduler } = require('./engine/scheduler');
 const { PipeServer } = require('./pipeServer');
 const { HttpBridge } = require('./httpServer');
 const { ClipboardMonitor } = require('./clipboard');
+const { Pairing } = require('./pairing');
+const { applyStartup, HIDDEN_FLAG } = require('./startup');
 const { registerIpc } = require('./ipc');
 
 const APP_ROOT = path.resolve(__dirname, '..', '..');
@@ -40,12 +42,21 @@ function bootGUI() {
     store.settings.set('downloadDir', app.getPath('downloads'));
   }
   const throttle = new Throttle();
-  const queue = new DownloadQueue(store, { throttle });
+  // Çerezler diske yalnızca Windows'un kullanıcıya özel şifrelemesiyle (DPAPI) yazılır
+  const secrets = {
+    encrypt: (s) => safeStorage.encryptString(s).toString('base64'),
+    decrypt: (s) => safeStorage.decryptString(Buffer.from(s, 'base64')),
+  };
+  const queue = new DownloadQueue(store, { throttle, secrets });
   const scheduler = new Scheduler(queue, store);
   const pipeServer = new PipeServer(pipeHandler);
   // uzantıların en son görüldüğü an (tarayıcı başına) — arayüzde bağlantı durumu
   const extensionSeen = { ...(store.settings.get('extensionSeen') || {}) };
-  const httpBridge = new HttpBridge(pipeHandler, { onExtensionSeen: markExtensionSeen });
+  const pairing = new Pairing({
+    load: () => store.settings.get('extensionPairs'),
+    save: (pairs) => store.settings.set('extensionPairs', pairs),
+  }, askPairing);
+  const httpBridge = new HttpBridge(pipeHandler, { pairing, onExtensionSeen: markExtensionSeen });
   let clipboardMonitor;
 
   function markExtensionSeen({ browser, version }) {
@@ -59,6 +70,22 @@ function bootGUI() {
     }
   }
 
+  async function askPairing({ origin, browser }) {
+    const name = { chrome: 'Chrome', edge: 'Edge' }[browser] || 'Tarayıcı';
+    showWindow();
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      title: 'TaxDownload',
+      message: `${name} uzantısı bağlanmak istiyor`,
+      detail: `Onaylarsanız bu uzantı indirme ekleyebilir.\n\nUzantı kimliği: ${origin.split('://')[1]}\n\nTaxDownload uzantısını siz kurmadıysanız reddedin.`,
+      buttons: ['Reddet', 'İzin ver'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    return response === 1;
+  }
+
   /* ---------------- pencere ---------------- */
 
   function showWindow() {
@@ -70,7 +97,7 @@ function bootGUI() {
     createWindow();
   }
 
-  function createWindow() {
+  function createWindow({ hidden = false } = {}) {
     win = new BrowserWindow({
       width: 1120,
       height: 740,
@@ -90,7 +117,7 @@ function bootGUI() {
       },
     });
     win.loadFile(path.join(APP_ROOT, 'src', 'renderer', 'index.html'));
-    win.once('ready-to-show', () => win.show());
+    if (!hidden) win.once('ready-to-show', () => win.show());
     win.on('close', (e) => {
       if (!quitting) {
         e.preventDefault();
@@ -173,9 +200,7 @@ function bootGUI() {
   function applySettings() {
     const s = store.settings.all();
     throttle.setRate((s.speedLimitKBps | 0) * 1024);
-    try {
-      app.setLoginItemSettings(s.launchOnStartup ? { openAsHidden: true } : { openAsHidden: false });
-    } catch { /* yoksay */ }
+    applyStartup(app, s.launchOnStartup);
   }
 
   /* ---------------- tepsi ---------------- */
@@ -231,7 +256,7 @@ function bootGUI() {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
-    createWindow();
+    createWindow({ hidden: process.argv.includes(HIDDEN_FLAG) });
     createTray();
 
     queue.restore();

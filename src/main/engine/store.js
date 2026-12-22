@@ -62,6 +62,7 @@ class Store {
       proxy: '',                  // örn. http://127.0.0.1:8080
       autoResumeOnStart: true,    // açılışta yarım kalanları sürdür
       launchOnStartup: false,
+      extensionPairs: {},         // onaylı uzantı kökeni → anahtar
       window: { enabled: false, start: '02:00', end: '08:00', pauseAtEnd: true },
     });
     this.downloads = new JsonFile(path.join(dir, 'downloads.json'), { items: [] });

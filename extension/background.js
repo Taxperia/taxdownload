@@ -105,39 +105,93 @@ async function pushRecent(entry) {
 
 /* ---------------- taşıma: HTTP → Native Messaging ---------------- */
 
-let lastGoodPort = null;
+// Uygulama, kullanıcı onayladığında uzantıya bir anahtar verir. Çerez içeren
+// istek ancak karşı taraf bu anahtarı bildiğini kanıtladıktan sonra gönderilir;
+// böylece portu tutan başka bir program oturum bilgisi alamaz (bkz. pairing.js).
+const PAIR_RETRY_MS = 60000;
+let pairing = null;
+let lastPairTry = 0;
 
-async function httpRequest(path, { method = 'GET', body, timeout = 1500 } = {}) {
-  const order = lastGoodPort ? [lastGoodPort, ...PORTS.filter((p) => p !== lastGoodPort)] : PORTS;
-  let lastErr = null;
-  for (const port of order) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeout);
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}${path}`, {
-        method,
-        signal: ctrl.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-TaxDownload': '1',
-          'X-TaxDownload-Browser': BROWSER_NAME,
-          'X-TaxDownload-Version': VERSION,
-        },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      if (res.status === 403 || res.status === 404) continue;
-      const json = await res.json();
-      if (json && typeof json === 'object' && 'ok' in json) {
-        lastGoodPort = port;
-        return json;
-      }
-    } catch (err) {
-      lastErr = err;
-    } finally {
-      clearTimeout(timer);
-    }
+const toHex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+const newNonce = () => toHex(crypto.getRandomValues(new Uint8Array(16)));
+
+async function hmacHex(key, text) {
+  const raw = Uint8Array.from(key.match(/../g), (h) => Number.parseInt(h, 16));
+  const k = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return toHex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text)));
+}
+
+async function getPairKey() {
+  return (await B.storage.local.get({ pairKey: '' })).pairKey;
+}
+
+async function httpFetch(port, path, { method = 'GET', body = '', key = '', timeout }) {
+  const nonce = newNonce();
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-TaxDownload': '1',
+    'X-TaxDownload-Browser': BROWSER_NAME,
+    'X-TaxDownload-Version': VERSION,
+  };
+  if (key) {
+    headers['X-TaxDownload-Nonce'] = nonce;
+    headers['X-TaxDownload-Proof'] = await hmacHex(key, `ext|${method}|${path}|${port}|${nonce}|${body}`);
   }
-  throw lastErr || new Error('HTTP alıcısına ulaşılamadı');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}${path}`, { method, signal: ctrl.signal, headers, body: body || undefined });
+    return { json: await res.json(), nonce };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Anahtarı bildiğini kanıtlayan uygulamayı bulur; yoksa hata verir */
+async function findApp(key, timeout) {
+  for (const port of PORTS) {
+    try {
+      const { json, nonce } = await httpFetch(port, '/ping', { key, timeout });
+      if (json && json.ok && json.proof === await hmacHex(key, `app|${port}|${nonce}`)) return { port, info: json };
+    } catch { /* sıradaki port */ }
+  }
+  throw new Error('HTTP alıcısına ulaşılamadı');
+}
+
+/** Uygulamada onay penceresi açar. İndirmeyi bekletmemek için arka planda çalışır. */
+function startPairing(force = false) {
+  if (pairing) return pairing;
+  if (!force && Date.now() - lastPairTry < PAIR_RETRY_MS) return Promise.resolve(false);
+  lastPairTry = Date.now();
+  pairing = (async () => {
+    for (const port of PORTS) {
+      try {
+        const { json } = await httpFetch(port, '/pair', { method: 'POST', timeout: 120000 });
+        if (json && json.ok && /^[0-9a-f]{64}$/.test(json.key)) {
+          await B.storage.local.set({ pairKey: json.key });
+          return true;
+        }
+        if (json && json.code === 'declined') return false;
+      } catch { /* sıradaki port */ }
+    }
+    return false;
+  })().finally(() => { pairing = null; });
+  return pairing;
+}
+
+async function httpPing(timeout = 700) {
+  const key = await getPairKey();
+  if (!key) { startPairing(); throw new Error('uygulamada eşleştirme onayı bekleniyor'); }
+  return (await findApp(key, timeout)).info;
+}
+
+async function httpAdd(payload) {
+  const key = await getPairKey();
+  if (!key) { startPairing(); throw new Error('uygulamada eşleştirme onayı bekleniyor'); }
+  const { port } = await findApp(key, 1500);
+  const { json } = await httpFetch(port, '/add', { method: 'POST', body: JSON.stringify(payload), key, timeout: 5000 });
+  if (!json || json.code === 'unpaired') throw new Error('eşleştirme geçersiz');
+  return json;
 }
 
 async function nativeRequest(msg) {
@@ -151,7 +205,7 @@ async function nativeRequest(msg) {
 async function probeApp() {
   if (!IS_FIREFOX) {
     try {
-      const r = await httpRequest('/ping', { timeout: 700 });
+      const r = await httpPing();
       if (r && r.ok) return { available: true, running: true, transport: 'http', version: r.version };
     } catch { /* native'e düş */ }
   }
@@ -167,7 +221,7 @@ async function probeApp() {
 async function sendToApp(payload) {
   if (!IS_FIREFOX) {
     try {
-      return await httpRequest('/add', { method: 'POST', body: payload, timeout: 5000 });
+      return await httpAdd(payload);
     } catch { /* native'e düş */ }
   }
   return nativeRequest({ type: 'add-download', ...payload });
@@ -190,7 +244,7 @@ async function addToTaxDownload({ url, filename, referrer, source, cookieStoreId
     const msg = String(err && err.message || err);
     notify(IS_FIREFOX
       ? 'Firefox bağlantısı kurulamadı. TaxDownload > Tarayıcılar > Firefox bölümünden Native kaydını onarın.'
-      : `TaxDownload'a ulaşılamadı — uygulama açık mı? (${msg})`);
+      : `TaxDownload'a bağlanılamadı — uygulama açık mı, bağlantı sorusunu onayladınız mı? (${msg})`);
     flashBadge('!', '#e5484d');
     return { ok: false, error: msg };
   }
@@ -359,6 +413,10 @@ B.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   if (msg.type === 'status') {
     probeApp().then((s) => sendResponse({ ...s, browser: BROWSER_NAME, skipNext }));
+    return true;
+  }
+  if (msg.type === 'repair') {
+    B.storage.local.remove('pairKey').then(() => startPairing(true)).then((ok) => sendResponse({ ok }));
     return true;
   }
   if (msg.type === 'skip-next') {

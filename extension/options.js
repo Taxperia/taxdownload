@@ -49,7 +49,7 @@ async function status() {
     else if (s && s.available) set('warn', 'Uygulama kapalı — indirme gelince başlatılır');
     else set('bad', s && s.browser === 'firefox'
       ? 'TaxDownload > Tarayıcılar > Firefox bölümünde Native kaydı yapın'
-      : 'Uygulamaya ulaşılamıyor — TaxDownload açık mı?');
+      : 'Bağlı değil — TaxDownload uygulamasını açıp bağlantı sorusunu onaylayın');
   } catch {
     set('bad', 'Uygulamaya ulaşılamıyor');
   }
@@ -67,6 +67,14 @@ $('save').addEventListener('click', save);
 $('grant').addEventListener('click', async () => {
   try { await B.permissions.request({ origins: ['<all_urls>'] }); } catch { /* reddedildi */ }
   checkPermissions();
+});
+
+$('pair-card').hidden = typeof B.runtime.getBrowserInfo === 'function'; // Firefox native köprü kullanır
+$('repair').addEventListener('click', async () => {
+  $('repair').disabled = true;
+  try { await B.runtime.sendMessage({ type: 'repair' }); } catch { /* durum aşağıda görünür */ }
+  $('repair').disabled = false;
+  status();
 });
 
 load();

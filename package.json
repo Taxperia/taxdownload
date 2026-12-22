@@ -10,12 +10,24 @@
     "icons": "node scripts/gen-icons.js",
     "start": "electron .",
     "smoke": "node scripts/smoke-test.js",
+    "test": "node --test scripts/regression-test.js && npm run smoke",
     "dist": "npm run icons && npm run ext:build && electron-builder",
     "e2e": "node scripts/e2e-test.js",
     "ext:build": "node scripts/build-extensions.js"
   },
   "devDependencies": {
-    "electron": "45.5.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.1.12",
+    "plist": "^6.0.1",
+    "app-builder-lib": {
+      "semver": "^7.8.6",
+      "minimatch": "^11.0.21"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.21"
+    }
   }
 }

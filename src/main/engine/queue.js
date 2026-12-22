@@ -8,12 +8,17 @@ const { DownloadTask, newId } = require('./downloadTask');
 class DownloadQueue extends EventEmitter {
   /**
    * @param {import('./store').Store} store
-   * @param {{throttle: import('./throttle').Throttle}} deps
+   * @param {{throttle: import('./throttle').Throttle,
+   *   secrets?: {encrypt:(s:string)=>string, decrypt:(s:string)=>string}}} deps
+   *   secrets verilmezse çerezler diske hiç yazılmaz
    */
   constructor(store, deps) {
     super();
     this.store = store;
     this.throttle = deps.throttle;
+    this.secrets = deps.secrets || null;
+    this._starting = new Set(); // probe/doğrulama aşamasındakiler
+    this._closing = false;
     this.tasks = []; // dizi sırası = kuyruk önceliği
   }
 
@@ -66,7 +71,7 @@ class DownloadQueue extends EventEmitter {
         throttle: this.throttle,
         onEvent: (type, snap) => this.emit('task-progress', snap),
         onPersist: (t) => this._persistTask(t),
-      }, { ...rec });
+      }, this._withCookies(rec));
       if (task.scheduledAt && Date.parse(task.scheduledAt) > Date.now() &&
           ['paused', 'scheduled', 'queued', 'downloading'].includes(rec.status)) {
         task.status = 'scheduled';
@@ -89,11 +94,12 @@ class DownloadQueue extends EventEmitter {
   /* ---------------- pump ---------------- */
 
   _pump() {
+    if (this._closing) return;
     const max = Math.max(1, Number(this.settings.parallelDownloads) || 3);
-    let active = this.tasks.filter((t) => t.status === 'downloading').length;
+    let active = this.tasks.filter((t) => t.status === 'downloading' || this._starting.has(t.id)).length;
     for (const t of this.tasks) {
       if (active >= max) break;
-      if (t.status !== 'queued') continue;
+      if (t.status !== 'queued' || this._starting.has(t.id)) continue;
       active++;
       this._begin(t);
     }
@@ -101,6 +107,7 @@ class DownloadQueue extends EventEmitter {
   }
 
   _begin(task) {
+    this._starting.add(task.id);
     (async () => {
       try {
         if (!task.probed) await task.probe();
@@ -109,9 +116,14 @@ class DownloadQueue extends EventEmitter {
         if (task.segments.length > 0 && task.supportsRange) {
           await task.validateForResume();
         }
+        // hazırlık sürerken duraklatıldı / iptal edildi / silindi
+        if (this._closing || task.status !== 'queued' || !this.tasks.includes(task)) return;
         await task.start({ fresh: task.segments.length === 0 });
       } catch (err) {
-        task.fail(err.message || String(err));
+        if (task.status === 'queued' || task.status === 'downloading') await task.fail(err.message || String(err));
+      } finally {
+        this._starting.delete(task.id);
+        this._pump();
       }
     })();
   }
@@ -241,15 +253,39 @@ class DownloadQueue extends EventEmitter {
   }
 
   _persistAll() {
-    this.store.downloads.set('items', this.tasks.map((t) => t.toStorage()));
+    this.store.downloads.set('items', this.tasks.map((t) => this._record(t)));
+  }
+
+  /** Diske yazılacak kayıt: çerez yalnızca iş sürüyorsa ve şifrelenebiliyorsa eklenir */
+  _record(task) {
+    const rec = task.toStorage();
+    const cookies = task.httpMeta && task.httpMeta.cookies;
+    if (cookies && this.secrets && !['completed', 'canceled'].includes(task.status)) {
+      if (task._sealed?.plain !== cookies) {
+        try { task._sealed = { plain: cookies, data: this.secrets.encrypt(cookies) }; } catch { task._sealed = null; }
+      }
+      if (task._sealed) rec.cookiesEnc = task._sealed.data;
+    }
+    return rec;
+  }
+
+  _withCookies(stored) {
+    const { cookiesEnc, ...rec } = stored;
+    if (cookiesEnc && this.secrets) {
+      try { rec.httpMeta = { ...rec.httpMeta, cookies: this.secrets.decrypt(cookiesEnc) }; } catch { /* çerezsiz sürdür */ }
+    }
+    return rec;
   }
 
   _persistTask(task) {
+    if (!this.tasks.includes(task)) return; // silinmiş işi geri yazma
     const items = (this.store.downloads.get('items') || []).slice();
     const idx = items.findIndex((x) => x && x.id === task.id);
-    if (idx >= 0) items[idx] = task.toStorage();
-    else items.push(task.toStorage());
+    if (idx >= 0) items[idx] = this._record(task);
+    else items.push(this._record(task));
     this.store.downloads.set('items', items);
+    // İş bitti, durdu ya da hata verdi: boşalan yeri sıradakine ver
+    if (task.status !== 'downloading') queueMicrotask(() => this._pump());
   }
 
   serialize() {
@@ -257,6 +293,7 @@ class DownloadQueue extends EventEmitter {
   }
 
   async shutdown() {
+    this._closing = true;
     // Aktifleri düzgün durdur ve kaydet
     for (const t of this.tasks) {
       if (t.status === 'downloading') await t.pause().catch(() => {});

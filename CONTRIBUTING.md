@@ -17,7 +17,7 @@ npm start
 
 | Change | Suggested checks |
 | --- | --- |
-| Download engine, queue, or scheduler | Run `npm run smoke` and check pause, resume, and file integrity where relevant. |
+| Download engine, queue, or scheduler | Run `npm test` and check pause, resume, and file integrity where relevant. |
 | Named pipe or Native Messaging | Run `npm run e2e` with TaxDownload open using a disposable Windows user profile. The test adds a local fixture to the running app’s download queue. |
 | Browser extension | Edit the shared files in `extension/`, run `npm run ext:build`, then reload and test the affected extension. Firefox-specific manifest changes belong in `extension/firefox/manifest.json`. |
 | Installer or packaging | Run `npm run dist` and test the relevant Windows installer flow. |

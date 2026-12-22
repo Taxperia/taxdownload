@@ -32,7 +32,7 @@ async function refreshStatus() {
     } else if (s && s.available) {
       setStatus('warn', 'Uygulama kapalı — gerekince başlatılır');
     } else {
-      setStatus('bad', s && s.browser === 'firefox' ? 'Firefox için Native kaydı gerekli' : 'Uygulamaya ulaşılamıyor');
+      setStatus('bad', s && s.browser === 'firefox' ? 'Firefox için Native kaydı gerekli' : 'Bağlı değil — uygulamayı açıp bağlantı sorusunu onaylayın');
     }
   } catch {
     setStatus('bad', 'Uygulamaya ulaşılamıyor');

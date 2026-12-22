@@ -26,8 +26,8 @@ Useful reports include exposure of browser session data, unauthorized browser-to
 ## Browser integration and local data
 
 - **Firefox** uses a Native Messaging host registered for the current Windows user. The host manifest identifies the allowed Firefox extension. The host forwards download requests to the app over a local named pipe.
-- **Chrome and Edge** try the HTTP bridge bound to the local loopback address. The bridge checks the request origin and the extension request header. Native Messaging is available as a fallback when registered.
-- **Browser metadata** may include the download URL, cookies for the requested URL, the referring page, and the browser user agent. The app uses this metadata for download requests, and the local download state may retain it for resumed transfers.
+- **Chrome and Edge** try the HTTP bridge bound to the local loopback address. The bridge accepts requests only from extensions that you approved in the app. The app and the extension prove knowledge of a shared key before any cookies are sent, so another program holding the port cannot collect them. Native Messaging is available as a fallback when registered.
+- **Browser metadata** may include the download URL, cookies for the requested URL, the referring page, and the browser user agent. The app sends cookies only to the origin they were issued for and drops them when a redirect leaves it. Cookies of unfinished downloads are stored encrypted with the current Windows user’s protection, and are removed when the download completes.
 - **Local state** includes settings and download records under the Windows user’s TaxDownload profile directory. Treat the profile and any diagnostics copied from it as private. The desktop app can also inspect copied links according to the configured clipboard setting.
 - **Electron access** starts from a local renderer with context isolation and sandboxing enabled. Desktop operations go through the preload API and are handled by the main process.
 
