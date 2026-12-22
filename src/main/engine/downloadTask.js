@@ -4,9 +4,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const { requestFollow } = require('./httpreq');
+const { requestFollow, mayCarryCredentials } = require('./httpreq');
 const { SegmentWorker } = require('./segment');
 const { Speedometer } = require('./throttle');
+const { markFromInternet } = require('./zone');
 
 const MIN_SPLIT_BYTES = 1 * 1024 * 1024;  // 1 MB — segment bölme alt sınırı
 const PROGRESS_EMIT_MS = 250;
@@ -45,8 +46,10 @@ function sanitizeFilename(name, fallback) {
   n = n.replace(/\s+/g, ' ').trim();
   n = n.replace(/[. ]+$/, ''); // sondaki nokta/boşluk Windows'ta sorunlu
   if (!n) n = fallback || 'indirme';
+  // Windows'un ayrılmış aygıt adları (CON, NUL, COM1…) dosya adı olamaz
+  if (/^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i.test(n)) n = `_${n}`;
   if (n.length > 150) {
-    const ext = path.extname(n);
+    const ext = path.extname(n).slice(0, 20);
     n = n.slice(0, 150 - ext.length) + ext;
   }
   return n;
@@ -126,7 +129,7 @@ class DownloadTask {
       this.url = opts.url;
       this.finalUrl = opts.url;
       this.dir = opts.dir;
-      this.filename = opts.filename || '';
+      this.filename = opts.filename ? sanitizeFilename(opts.filename, 'indirme') : '';
       this.filePath = '';
       this.size = -1;
       this.received = 0;
@@ -148,7 +151,7 @@ class DownloadTask {
       this.segments = [];
       this.workers = [];
       this.fd = null;
-      this.category = opts.filename ? categoryOf(opts.filename) : 'generic';
+      this.category = this.filename ? categoryOf(this.filename) : 'generic';
       this._dirty = false;
       this._emitTimer = null;
       this._persistTimer = null;
@@ -162,6 +165,13 @@ class DownloadTask {
     const h = {};
     if (this.httpMeta.referrer) h.Referer = this.httpMeta.referrer;
     if (this.httpMeta.cookies) h.Cookie = this.httpMeta.cookies;
+    return h;
+  }
+
+  /** Segmentler yönlendirilmiş adrese doğrudan gider; çerez oraya ait değilse ekleme */
+  headersFor(url) {
+    const h = this.httpHeaders;
+    if (!mayCarryCredentials(this.url, url)) delete h.Cookie;
     return h;
   }
 
@@ -299,6 +309,14 @@ class DownloadTask {
     }
   }
 
+  partialFileIntact() {
+    try {
+      const st = fs.statSync(this.filePath);
+      // boyut biliniyorsa dosya baştan tam boyutta ayrılır
+      return st.isFile() && (this.size > 0 ? st.size === this.size : st.size >= this.receivedBytes());
+    } catch { return false; }
+  }
+
   async openFileForWrite(fresh) {
     if (fresh || !fs.existsSync(this.filePath)) {
       this.fd = await fs.promises.open(this.filePath, 'w+');
@@ -314,6 +332,19 @@ class DownloadTask {
 
     if (!this.probed) await this.probe();
     if (!this.filename) this.extractFilename(null);
+    // Son savunma: ad nereden gelirse gelsin hedef, indirme klasörünün içinde kalır
+    this.filename = sanitizeFilename(this.filename, 'indirme');
+
+    if (!fresh && this.receivedBytes() > 0) {
+      const intact = this.partialFileIntact();
+      if (!intact || !this.supportsRange) {
+        // Yarım dosya kaybolmuş/değişmiş ya da sunucu kaldığı yerden devam
+        // edemiyor: eksik parçayla sürdürmek bozuk dosya üretir, baştan başla.
+        if (intact) { try { fs.unlinkSync(this.filePath); } catch { /* yoksay */ } }
+        fresh = true;
+        this.filePath = '';
+      }
+    }
 
     fs.mkdirSync(this.dir, { recursive: true });
     if (fresh || !this.filePath) {
@@ -423,6 +454,8 @@ class DownloadTask {
     this.fd = null;
     this.received = this.receivedBytes();
     if (!unknown && this.size > 0) this.received = this.size;
+    markFromInternet(this.filePath, this.url);
+    this.httpMeta = { ...this.httpMeta, cookies: '' }; // artık gerekmiyor
     this.status = 'completed';
     this.completedAt = new Date().toISOString();
     this._emit(true);
@@ -569,7 +602,6 @@ class DownloadTask {
       segments: this.segments.map((s) => ({
         start: s.start, end: s.end, received: s.received, active: !!s.active,
       })),
-      httpMeta: this.httpMeta,
       proxy: this.proxy,
       etag: this.etag,
       lastModified: this.lastModified,
@@ -578,10 +610,13 @@ class DownloadTask {
     };
   }
 
-  /** Kalıcı storage'a yazılacak kayıt */
+  /** Kalıcı storage'a yazılacak kayıt — çerezler burada YOK, kuyruk şifreleyerek ekler */
   toStorage() {
     const { speed, eta, activeSegments, _stateChanged, ...rest } = this.serialize();
     void speed; void eta; void activeSegments; void _stateChanged;
+    const { cookies, ...httpMeta } = this.httpMeta || {};
+    void cookies;
+    rest.httpMeta = httpMeta;
     return rest;
   }
 }

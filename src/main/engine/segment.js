@@ -63,7 +63,7 @@ class SegmentWorker {
   async _downloadRange(from, to) {
     const task = this.task;
     const headers = {
-      ...task.httpHeaders,
+      ...task.headersFor(task.effectiveUrl()),
       'User-Agent': task.userAgent,
       Accept: '*/*',
       'Accept-Encoding': 'identity',
@@ -105,9 +105,12 @@ class SegmentWorker {
       // Durum kodu kontrolü
       const sc = res.statusCode;
       if (sc === 416) {
-        // İstenen aralık zaten dolu — segmenti tamam say
         res.resume();
-        finish();
+        // Boyutu bilinmeyen dosyada tam sonda durulmuşsa aralık gerçekten boştur;
+        // diğer her durumda veri eksiktir ve tamamlanmış sayılamaz.
+        const total = /^bytes\s+\*\/(\d+)$/.exec(String(res.headers['content-range'] || '').trim());
+        if (to === -1 && total && Number(total[1]) === from) finish();
+        else fatal('sunucu istenen aralığı reddetti (HTTP 416)');
         return;
       }
       if (sc === 206) {

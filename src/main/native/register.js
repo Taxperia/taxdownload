@@ -29,9 +29,13 @@ function regExec(args) {
   });
 }
 
-// Chromium unpacked uzantı ID'si: mutlak yolun SHA-256'sının ilk 32 hex'i, 0-f → a-p
-function unpackedExtensionId(dir) {
-  const hex = crypto.createHash('sha256').update(dir, 'utf8').digest('hex');
+// Chromium unpacked uzantı ID'si: mutlak yolun SHA-256'sının ilk 32 hex'i, 0-f → a-p.
+// Windows'ta Chromium yolu UTF-16 olarak ve büyük sürücü harfiyle özetler.
+function unpackedExtensionId(dir, platform = process.platform) {
+  const bytes = platform === 'win32'
+    ? Buffer.from(dir.replace(/^[a-z]:/, (d) => d.toUpperCase()), 'utf16le')
+    : Buffer.from(dir, 'utf8');
+  const hex = crypto.createHash('sha256').update(bytes).digest('hex');
   let id = '';
   for (let i = 0; i < 32; i++) {
     id += String.fromCharCode(97 + Number.parseInt(hex[i], 16));
@@ -63,11 +67,22 @@ function launcherCmdPath(ctx) {
   return path.join(ctx.userDataDir, 'native-host', 'launcher.cmd');
 }
 
+// cmd, .cmd dosyasını OEM kod sayfasıyla okur; UTF-8 yazılmış "C:\\Users\\Gökçe"
+// bozulur. Kullanıcı klasörünü ortam değişkeniyle yazınca dosya ASCII kalır.
+function cmdPath(p, env = process.env) {
+  for (const name of ['LOCALAPPDATA', 'APPDATA', 'USERPROFILE']) {
+    const base = env[name];
+    if (base && p.toLowerCase().startsWith(`${base.toLowerCase()}\\`)) {
+      return `%${name}%${p.slice(base.length).replace(/%/g, '%%')}`;
+    }
+  }
+  return p.replace(/%/g, '%%'); // tırnak içinde de % genişletilir
+}
+
 function writeLauncherCmd(ctx) {
-  // cmd'de tırnak içinde de % genişletilir. Sabit dosya yollarını koru.
-  const exe = ctx.execPath.replace(/%/g, '%%');
-  const hostJs = hostScriptPath(ctx).replace(/%/g, '%%');
-  const appDir = ctx.packaged ? '' : ctx.appRoot.replace(/%/g, '%%');
+  const exe = cmdPath(ctx.execPath);
+  const hostJs = cmdPath(hostScriptPath(ctx));
+  const appDir = ctx.packaged ? '' : cmdPath(ctx.appRoot);
   const cmd = [
     '@echo off',
     'setlocal DisableDelayedExpansion',
@@ -156,6 +171,7 @@ module.exports = {
   HOST_NAME,
   GECKO_ID,
   unpackedExtensionId,
+  cmdPath,
   extensionDir,
   firefoxExtensionDir,
   install,

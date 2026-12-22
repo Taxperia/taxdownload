@@ -9,6 +9,22 @@ const { URL } = require('url');
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
+// Oturum bilgisi (çerez, Authorization) yalnızca verildiği kökene gider.
+// Tek istisna: aynı sunucuda varsayılan portlarla http → https yükseltmesi.
+function mayCarryCredentials(fromUrl, toUrl) {
+  let from; let to;
+  try { from = new URL(fromUrl); to = new URL(toUrl); } catch { return false; }
+  if (from.origin === to.origin) return true;
+  return from.hostname === to.hostname &&
+    from.protocol === 'http:' && to.protocol === 'https:' && !from.port && !to.port;
+}
+
+function withoutCredentials(headers) {
+  return Object.fromEntries(
+    Object.entries(headers).filter(([k]) => !/^(cookie|authorization)$/i.test(k))
+  );
+}
+
 // Proxy üzerinden HTTPS: CONNECT tüneli
 function tunnelThroughProxy(proxyUrl, host, port, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -111,7 +127,10 @@ async function requestFollow(urlStr, { method = 'GET', headers = {}, proxy = '',
     if (REDIRECT_STATUSES.has(res.statusCode) && res.headers.location) {
       res.resume(); // gövdeyi boşalt
       if (res.statusCode === 303) method = 'GET';
-      current = new URL(res.headers.location, current).href;
+      const next = new URL(res.headers.location, current).href;
+      if (!/^https?:/i.test(next)) throw new Error('desteklenmeyen yönlendirme adresi');
+      if (!mayCarryCredentials(current, next)) headers = withoutCredentials(headers);
+      current = next;
       continue;
     }
     return { req, res, finalUrl: current };
@@ -119,4 +138,4 @@ async function requestFollow(urlStr, { method = 'GET', headers = {}, proxy = '',
   throw new Error('çok fazla yönlendirme (10+)');
 }
 
-module.exports = { requestFollow };
+module.exports = { requestFollow, mayCarryCredentials };

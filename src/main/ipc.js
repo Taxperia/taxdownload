@@ -3,11 +3,19 @@
 
 const { ipcMain, dialog, shell, app } = require('electron');
 const nativeRegister = require('./native/register');
+const { applyStartup } = require('./startup');
 
 const URL_RE = /^https?:\/\/\S+$/i;
 
 function registerIpc(deps) {
   const { queue, store, throttle, clipboardMonitor, getCtx, getWindow, scheduler, getBridgeInfo } = deps;
+
+  // eşleştirme anahtarları arayüze gönderilmez
+  const publicSettings = () => {
+    const { extensionPairs, ...rest } = store.settings.all();
+    void extensionPairs;
+    return rest;
+  };
 
   const ensureWin = () => {
     const w = getWindow();
@@ -20,7 +28,7 @@ function registerIpc(deps) {
     return {
       downloads: queue.serialize(),
       globalSpeed: queue.globalSpeed(),
-      settings: store.settings.all(),
+      settings: publicSettings(),
       browser: {
         ...browser,
         chromiumExtId: nativeRegister.unpackedExtensionId(nativeRegister.extensionDir(ctx)),
@@ -60,17 +68,15 @@ function registerIpc(deps) {
 
   ipcMain.handle('settings:set', (_e, patch = {}) => {
     const s = store.settings.all();
-    const next = { ...s, ...patch };
+    const next = { ...s, ...patch, extensionPairs: s.extensionPairs }; // anahtarlar arayüzden değişmez
     if (patch.window) next.window = { ...s.window, ...patch.window };
     store.settings.replace(next);
     // yan etkiler
     throttle.setRate((next.speedLimitKBps | 0) * 1024);
-    try {
-      app.setLoginItemSettings(next.launchOnStartup ? { openAsHidden: true } : { openAsHidden: false });
-    } catch { /* mağaza sürümlerinde kısıtlı olabilir */ }
+    applyStartup(app, next.launchOnStartup);
     if (patch.clipboardMode !== undefined) clipboardMonitor.markSeen('');
     queue.pump(); // eşzamanlılık arttıysa bekleyenleri başlat
-    return store.settings.all();
+    return publicSettings();
   });
 
   ipcMain.handle('dialog:chooseDir', async (_e, current) => {

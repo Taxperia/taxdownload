@@ -6,7 +6,8 @@
 // moz-extension://, extension://) kabul edilir ve özel X-TaxDownload başlığı
 // zorunludur — sıradan bir web sayfası bu başlıkla istek atmak için CORS
 // preflight'ından geçmek zorundadır ve preflight yalnızca uzantı kökenlerine
-// izin verir.
+// izin verir. Uzantının ayrıca kullanıcı onayıyla eşleşmiş olması gerekir;
+// kimlik kanıtı için bkz. pairing.js.
 'use strict';
 
 const http = require('http');
@@ -18,10 +19,12 @@ const EXT_ORIGIN_RE = /^(chrome-extension|moz-extension|extension|safari-web-ext
 class HttpBridge {
   /**
    * @param {(msg: object, reply: (resp: object) => void) => void} handler
-   * @param {{ onExtensionSeen?: (info: {browser: string, version: string}) => void }} [opts]
+   * @param {{ pairing: import('./pairing').Pairing, ports?: number[], onExtensionSeen?: (info: {browser: string, version: string}) => void }} [opts]
    */
-  constructor(handler, opts = {}) {
+  constructor(handler, opts) {
     this.handler = handler;
+    this.pairing = opts.pairing;
+    this.ports = opts.ports || PORTS;
     this.onExtensionSeen = opts.onExtensionSeen || (() => {});
     this.server = null;
     this.port = 0;
@@ -32,7 +35,7 @@ class HttpBridge {
   }
 
   _tryPort(i) {
-    if (i >= PORTS.length) {
+    if (i >= this.ports.length) {
       console.error('[http] uygun port bulunamadı');
       return Promise.resolve(0);
     }
@@ -42,9 +45,9 @@ class HttpBridge {
         try { server.close(); } catch { /* yoksay */ }
         resolve(this._tryPort(i + 1));
       });
-      server.listen(PORTS[i], '127.0.0.1', () => {
+      server.listen(this.ports[i], '127.0.0.1', () => {
         this.server = server;
-        this.port = PORTS[i];
+        this.port = server.address().port;
         if (process.env.TAXDOWN_DEBUG) console.error('[http] dinleniyor:', this.port);
         resolve(this.port);
       });
@@ -57,7 +60,7 @@ class HttpBridge {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-TaxDownload, X-TaxDownload-Browser, X-TaxDownload-Version');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-TaxDownload, X-TaxDownload-Browser, X-TaxDownload-Version, X-TaxDownload-Nonce, X-TaxDownload-Proof');
       res.setHeader('Access-Control-Max-Age', '600');
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
       return true;
@@ -96,9 +99,31 @@ class HttpBridge {
       return;
     }
 
+    const origin = req.headers.origin;
+    const nonce = String(req.headers['x-taxdownload-nonce'] || '');
+    const proof = String(req.headers['x-taxdownload-proof'] || '');
+    const verify = (body) => this.pairing.verifyExtension(origin, {
+      method: req.method, path: url, port: this.port, nonce, body, proof,
+    });
+    const refuse = () => this._send(res, 401, { ok: false, code: 'unpaired', error: 'uzantı bu uygulamayla eşleştirilmemiş' });
+
+    if (req.method === 'POST' && url === '/pair') {
+      req.resume();
+      const browser = String(req.headers['x-taxdownload-browser'] || '').slice(0, 20).toLowerCase();
+      this.pairing.request(origin, browser)
+        .then((key) => (key
+          ? this._send(res, 200, { ok: true, key })
+          : this._send(res, 401, { ok: false, code: 'declined', error: 'eşleştirme onaylanmadı' })))
+        .catch(() => this._send(res, 500, { ok: false, error: 'eşleştirme yapılamadı' }));
+      return;
+    }
+
     if (req.method === 'GET' && url === '/ping') {
+      if (!verify('')) return refuse();
       this._seen(req);
-      this.handler({ type: 'ping' }, (resp) => this._send(res, 200, { ...resp, transport: 'http' }));
+      this.handler({ type: 'ping' }, (resp) => this._send(res, 200, {
+        ...resp, transport: 'http', proof: this.pairing.proveApp(origin, this.port, nonce),
+      }));
       return;
     }
 
@@ -116,8 +141,10 @@ class HttpBridge {
       });
       req.on('end', () => {
         if (res.writableEnded) return;
+        const text = Buffer.concat(chunks).toString('utf8');
+        if (!verify(text)) return refuse();
         let msg;
-        try { msg = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {
+        try { msg = JSON.parse(text); } catch {
           this._send(res, 400, { ok: false, error: 'geçersiz JSON' });
           return;
         }

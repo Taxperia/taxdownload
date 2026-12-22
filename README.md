@@ -44,7 +44,7 @@ Small files can finish in Firefox before the extension can pause them. To send a
 
 1. Extract the Chrome and Edge ZIP, or use the `extension/` directory from a source checkout.
 2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the directory that contains `manifest.json`.
-3. Open the extension popup and enable download capture. The extension tries the local HTTP bridge first. Register Native Messaging in the app’s **Browsers** section if you want the browser to launch TaxDownload when it is closed.
+3. Open the extension popup and enable download capture. The first time it connects, TaxDownload asks whether to allow the extension. Choose **Allow** (`İzin ver`). The extension tries the local HTTP bridge first. Register Native Messaging in the app’s **Browsers** section if you want the browser to launch TaxDownload when it is closed.
 
 ## Run from source
 
@@ -59,6 +59,7 @@ npm start
 
 | Command | Purpose |
 | --- | --- |
+| `npm test` | Run the security and queue regression tests, then the smoke test. |
 | `npm run smoke` | Test the download engine against a local HTTP server. |
 | `npm run e2e` | Test the named pipe, Native Messaging host, and a local download with the app running. |
 | `npm run ext:build` | Synchronize the shared extension files and build the ZIP and XPI in `dist-ext/`. |
